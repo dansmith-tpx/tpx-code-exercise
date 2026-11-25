@@ -1,14 +1,16 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
+const api = { target: 'http://localhost:8080', changeOrigin: false };
+
 export default defineConfig({
   plugins: [react()],
   server: {
     port: 3000,
     proxy: {
-      '/shorten': 'http://localhost:8080',
-      '/urls': 'http://localhost:8080',
-      '^/[a-zA-Z0-9-]{2,64}$': 'http://localhost:8080',
+      '/shorten': api,
+      '/urls': api,
+      '^/[a-zA-Z0-9-]{2,64}$': api,
     },
   },
   test: {

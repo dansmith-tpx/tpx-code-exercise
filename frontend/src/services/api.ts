@@ -2,6 +2,17 @@ import type { ShortenUrlRequest, ShortenUrlResponse, UrlListItem } from '../type
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
 
+/** Error thrown for non-2xx responses; keeps the HTTP status so callers can branch on it. */
+export class HttpError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+  ) {
+    super(message);
+    this.name = 'HttpError';
+  }
+}
+
 async function handleResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
@@ -11,7 +22,7 @@ async function handleResponse<T>(res: Response): Promise<T> {
     } catch {
       // ignore parse errors
     }
-    throw new Error(message);
+    throw new HttpError(message, res.status);
   }
   // 204 No Content has no body
   if (res.status === 204) return undefined as T;

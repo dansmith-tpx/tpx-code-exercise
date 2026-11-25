@@ -1,5 +1,22 @@
 import { useState, type FormEvent } from 'react';
 
+// Mirrors the backend's IsValidAlias rule (2–64 letters, digits, hyphens)
+const ALIAS_PATTERN = /^[a-zA-Z0-9-]{2,64}$/;
+
+function validate(fullUrl: string, customAlias: string): string | null {
+  if (!fullUrl) return 'URL is required.';
+  try {
+    const { protocol } = new URL(fullUrl);
+    if (protocol !== 'http:' && protocol !== 'https:') throw new Error();
+  } catch {
+    return 'Please enter a valid URL, including http:// or https://.';
+  }
+  if (customAlias && !ALIAS_PATTERN.test(customAlias)) {
+    return 'Alias may only contain letters, numbers, and hyphens (2–64 characters).';
+  }
+  return null;
+}
+
 interface ShortenFormProps {
   onSubmit: (fullUrl: string, customAlias?: string) => Promise<void>;
   disabled?: boolean;
@@ -11,13 +28,22 @@ export function ShortenForm({ onSubmit, disabled }: ShortenFormProps) {
   const [validationError, setValidationError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    const url = fullUrl.trim();
+    const alias = customAlias.trim();
+
+    const problem = validate(url, alias);
+
+    if (problem) {
+      setValidationError(problem);
+      return;
+    }
+
     setValidationError(null);
     setSubmitting(true);
     try {
-      await onSubmit(fullUrl.trim(), customAlias.trim() || undefined);
+      await onSubmit(url, alias || undefined);
       setFullUrl('');
       setCustomAlias('');
     } finally {
@@ -34,9 +60,13 @@ export function ShortenForm({ onSubmit, disabled }: ShortenFormProps) {
           type="url"
           placeholder="https://example.com/very/long/path"
           value={fullUrl}
-          onChange={(e) => setFullUrl(e.target.value)}
+          onChange={(e) => {
+            setFullUrl(e.target.value);
+            setValidationError(null);
+          }}
           disabled={disabled || submitting}
           aria-required="true"
+          aria-invalid={!!validationError}
           aria-describedby={validationError ? 'form-error' : undefined}
         />
       </div>
@@ -50,8 +80,13 @@ export function ShortenForm({ onSubmit, disabled }: ShortenFormProps) {
           type="text"
           placeholder="my-custom-alias"
           value={customAlias}
-          onChange={(e) => setCustomAlias(e.target.value)}
+          onChange={(e) => {
+            setCustomAlias(e.target.value);
+            setValidationError(null);
+          }}
           disabled={disabled || submitting}
+          aria-invalid={!!validationError}
+          aria-describedby={validationError ? 'form-error' : undefined}
         />
       </div>
 
