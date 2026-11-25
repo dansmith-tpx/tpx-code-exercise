@@ -20,7 +20,21 @@ public class UrlsController : ControllerBase
     [HttpPost("shorten")]
     public async Task<IActionResult> Shorten([FromBody] ShortenUrlRequest request)
     {        
-                            return Ok();
+        try
+        {
+            var baseUrl = GetBaseUrl();
+            var result = await _service.ShortenAsync(request, baseUrl);
+
+            return Created($"/{result.Alias}", result);
+        }
+        catch (InvalidAliasException e)
+        {
+            return BadRequest(new  { error = e.Message });
+        }
+        catch (AliasTakenException e)
+        {
+            return BadRequest(new  { error = e.Message });
+        }
     }
 
     // GET /urls

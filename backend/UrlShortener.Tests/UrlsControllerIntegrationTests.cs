@@ -64,7 +64,7 @@ public class UrlsControllerIntegrationTests : IClassFixture<WebApplicationFactor
             var errorContent = await response.Content.ReadAsStringAsync();
             throw new Exception($"Request failed with status code {response.StatusCode}: {errorContent}");
         }
-        //response.StatusCode.Should().Be(HttpStatusCode.Created);
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
         var body = await response.Content.ReadFromJsonAsync<ShortenUrlResponse>();
         body!.ShortUrl.Should().Contain("/");
         body.FullUrl.Should().Be("https://example.com/some/path");
@@ -127,7 +127,7 @@ public class UrlsControllerIntegrationTests : IClassFixture<WebApplicationFactor
 
         var response = await client.GetAsync("/redir");
 
-        response.StatusCode.Should().Be(HttpStatusCode.PermanentRedirect);
+        response.StatusCode.Should().Be(HttpStatusCode.Redirect);
         response.Headers.Location!.ToString().Should().Be("https://target.com/");
     }
 

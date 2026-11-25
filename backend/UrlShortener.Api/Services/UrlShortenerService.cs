@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using UrlShortener.Api.Data;
 using UrlShortener.Api.Models;
@@ -16,15 +17,15 @@ public class UrlShortenerService : IUrlShortenerService
     public async Task<ShortenUrlResponse> ShortenAsync(ShortenUrlRequest request, string baseUrl)
     {
         var alias = string.IsNullOrWhiteSpace(request.CustomAlias)
-            ? GenerateAlias()
+            ? await GenerateUniqueAlias()
             : request.CustomAlias.Trim();
 
-        if (!IsThisThingValidOrNot(alias))
-            throw new ArgumentException("Alias may only contain letters, numbers, and hyphens (2–64 characters).");
+        if (!IsValidAlias(alias))
+            throw new InvalidAliasException("Alias may only contain letters, numbers, and hyphens (2–64 characters).");
 
         var exists = await _db.ShortenedUrls.AnyAsync(u => u.Alias == alias);
         if (exists)
-            throw new InvalidOperationException($"The alias '{alias}' is already taken.");
+            throw new AliasTakenException(alias);
 
         var entry = new ShortenedUrl
         {
@@ -79,13 +80,37 @@ public class UrlShortenerService : IUrlShortenerService
     }
 
     // --- Private helpers ---
+    
+    private const string AliasAlphabet =
+        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    private const int GeneratedAliasLength = 7;
+    private const int MaxGenerationAttempts = 5;
+
+    private async Task<string> GenerateUniqueAlias()
+    {
+        for (var i = 0; i < MaxGenerationAttempts; i++)
+        {
+            var alias = GenerateAlias();
+            if (!await AliasExists(alias))
+            {
+                return alias;
+            }
+        }
+        
+        throw new InvalidOperationException("Could not generate a unique alias.");
+    }
+
+    private Task<bool> AliasExists(string alias)
+    {
+        return _db.ShortenedUrls.AnyAsync(u => u.Alias == alias);
+    }
 
     private static string GenerateAlias()
     {
-        return new string(""); // Placeholder for alias generation logic
+        return RandomNumberGenerator.GetString(AliasAlphabet, GeneratedAliasLength);
     }
 
-    private static bool IsThisThingValidOrNot(string alias)
+    private static bool IsValidAlias(string alias)
     {
         if (alias.Length < 2 || alias.Length > 64)
             return false;
