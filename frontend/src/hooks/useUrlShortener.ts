@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { api, HttpError } from '../services/api';
-import type { ShortenUrlResponse, UrlListItem } from '../types/api';
+import type { ShortenUrlResponse, SortOrder, UrlListItem } from '../types/api';
 
 interface UseUrlShortenerReturn {
   urls: UrlListItem[];
@@ -15,8 +15,10 @@ interface UseUrlShortenerReturn {
   pageSize: number;
   totalPages: number;
   totalCount: number;
+  order: SortOrder;
   setPage: (page: number) => void;
   setPageSize: (pageSize: number) => void;
+  setOrder: (order: SortOrder) => void;
 }
 
 export function useUrlShortener(): UseUrlShortenerReturn {
@@ -30,12 +32,13 @@ export function useUrlShortener(): UseUrlShortenerReturn {
   const [pageSize, setPageSizeState] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+  const [order, setOrderState] = useState<SortOrder>('desc');
 
   const fetchPage = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await api.listPage(page, pageSize);
+      const data = await api.listPage(page, pageSize, order);
       // The page no longer exists (e.g. its last row was deleted): move to the last page that
       // does. Changing `page` re-runs the effect, which fetches it.
       if (data.items.length === 0 && page > 1) {
@@ -50,7 +53,7 @@ export function useUrlShortener(): UseUrlShortenerReturn {
     } finally {
       setLoading(false);
     }
-  }, [page, pageSize]);
+  }, [page, pageSize, order]);
 
   useEffect(() => {
     fetchPage();
@@ -66,10 +69,14 @@ export function useUrlShortener(): UseUrlShortenerReturn {
           customAlias: customAlias || undefined,
         });
         setLastCreated(result);
-        // Newest URLs are on page 1. If we're elsewhere, changing `page` makes the effect fetch
-        // it; calling fetchPage() here too would fetch the old page as well.
-        if (page !== 1) {
-          setPage(1);
+
+        // Go to the page the new URL is on: the first page if newest first, the last if oldest first.
+        // If that's a different page, changing `page` makes the effect fetch it; calling fetchPage()
+        // here too would fetch the old page as well.
+        const targetPage =
+          order === 'desc' ? 1 : Math.max(1, Math.ceil((totalCount + 1) / pageSize));
+        if (page !== targetPage) {
+          setPage(targetPage);
         } else {
           await fetchPage();
         }
@@ -77,7 +84,7 @@ export function useUrlShortener(): UseUrlShortenerReturn {
         setError(e instanceof Error ? e.message : 'Failed to shorten URL.');
       }
     },
-    [fetchPage, page],
+    [fetchPage, page, order, totalCount, pageSize],
   );
 
   const deleteUrl = useCallback(
@@ -115,6 +122,12 @@ export function useUrlShortener(): UseUrlShortenerReturn {
     setPage(1);
   }, []);
 
+  // Reversing the order changes which rows each page holds, so start again from page 1.
+  const setOrder = useCallback((newOrder: SortOrder) => {
+    setOrderState(newOrder);
+    setPage(1);
+  }, []);
+
   return {
     urls,
     loading,
@@ -128,7 +141,9 @@ export function useUrlShortener(): UseUrlShortenerReturn {
     pageSize,
     totalPages,
     totalCount,
+    order,
     setPage,
     setPageSize,
+    setOrder,
   };
 }

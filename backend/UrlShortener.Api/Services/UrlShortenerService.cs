@@ -65,12 +65,17 @@ public class UrlShortenerService : IUrlShortenerService
         return true;
     }
 
-    public async Task<PagedResult<UrlListItem>> GetPageAsync(int page, int pageSize, string baseUrl)
-    { 
-        var items =  await _db.ShortenedUrls
-            .AsNoTracking()
-            .OrderByDescending(u => u.CreatedAt)
-            .ThenByDescending(u => u.Id)
+    public async Task<PagedResult<UrlListItem>> GetPageAsync(
+        int page, int pageSize, string baseUrl, SortOrder order = SortOrder.Descending)
+    {
+        var query = _db.ShortenedUrls.AsNoTracking();
+
+        // Id breaks ties between rows created in the same instant, so page boundaries are stable.
+        var sorted = order == SortOrder.Ascending
+            ? query.OrderBy(u => u.CreatedAt).ThenBy(u => u.Id)
+            : query.OrderByDescending(u => u.CreatedAt).ThenByDescending(u => u.Id);
+
+        var items = await sorted
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(u => new UrlListItem

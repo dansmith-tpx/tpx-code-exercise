@@ -1,15 +1,21 @@
-import type { UrlListItem } from '../types/api';
+import type { SortOrder, UrlListItem } from '../types/api';
 
 // Shown in the viewer's own locale and time zone, e.g. "26 Nov 2026, 20:28"
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+interface CreatedSort {
+  order: SortOrder;
+  onOrderChange: (order: SortOrder) => void;
+}
 
 interface UrlTableProps {
   urls: UrlListItem[];
   onDelete: (alias: string) => void;
   deleting: ReadonlySet<string>;
+  sort: CreatedSort;
 }
 
-export function UrlTable({ urls, onDelete, deleting }: UrlTableProps) {
+export function UrlTable({ urls, onDelete, deleting, sort }: UrlTableProps) {
   return (
     <div className="url-table-wrapper">
       <table className="url-table">
@@ -18,7 +24,7 @@ export function UrlTable({ urls, onDelete, deleting }: UrlTableProps) {
             <th>Alias</th>
             <th>Short URL</th>
             <th>Full URL</th>
-            <th>Created</th>
+            <SortableCreatedHeader {...sort} />
             <th>Actions</th>
           </tr>
         </thead>
@@ -42,6 +48,22 @@ export function UrlTable({ urls, onDelete, deleting }: UrlTableProps) {
         </tbody>
       </table>
     </div>
+  );
+}
+
+function SortableCreatedHeader({ order, onOrderChange }: CreatedSort) {
+  const nextOrder: SortOrder = order === 'desc' ? 'asc' : 'desc';
+  return (
+    <th aria-sort={order === 'desc' ? 'descending' : 'ascending'}>
+      <button
+        type="button"
+        className="sort-button"
+        onClick={() => onOrderChange(nextOrder)}
+        title={nextOrder === 'asc' ? 'Show oldest first' : 'Show newest first'}
+      >
+        Created <span aria-hidden="true">{order === 'desc' ? '↓' : '↑'}</span>
+      </button>
+    </th>
   );
 }
 

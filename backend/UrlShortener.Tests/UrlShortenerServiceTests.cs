@@ -174,6 +174,24 @@ public class UrlShortenerServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task GetPageAsync_Ascending_OrdersByCreatedAtThenIdAscending()
+    {
+        var earlier = new DateTime(2026, 1, 1, 9, 0, 0, DateTimeKind.Utc);
+        var later = earlier.AddHours(1);
+        _db.ShortenedUrls.AddRange(
+            new ShortenedUrl { Id = 1, Alias = "later-a", FullUrl = "https://a.com", CreatedAt = later },
+            new ShortenedUrl { Id = 2, Alias = "earliest", FullUrl = "https://b.com", CreatedAt = earlier },
+            new ShortenedUrl { Id = 3, Alias = "later-b", FullUrl = "https://c.com", CreatedAt = later });
+        await _db.SaveChangesAsync();
+
+        var oldestFirst = await _sut.GetPageAsync(1, 10, BaseUrl, SortOrder.Ascending);
+        var newestFirst = await _sut.GetPageAsync(1, 10, BaseUrl, SortOrder.Descending);
+
+        oldestFirst.Items.Select(u => u.Alias).Should().Equal("earliest", "later-a", "later-b");
+        newestFirst.Items.Select(u => u.Alias).Should().Equal("later-b", "later-a", "earliest");
+    }
+
+    [Fact]
     public async Task GetPageAsync_PageBeyondEnd_ReturnsEmptyItemsWithCorrectTotals()
     {
         // The frontend relies on these totals to step back when a page no longer exists.

@@ -195,6 +195,37 @@ public class UrlsControllerIntegrationTests : IClassFixture<WebApplicationFactor
         responseTooLargePageSize.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
+    [Theory]
+    [InlineData("sideways")]
+    [InlineData("1")] // would bind to an enum value if the parameter were bound as one
+    public async Task Get_Urls_InvalidOrder_Returns400WithError(string order)
+    {
+        var client = CreateClient();
+
+        var response = await client.GetAsync($"/urls?order={order}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var body = await response.Content.ReadFromJsonAsync<Dictionary<string, string>>();
+        body!["error"].Should().Contain("asc").And.Contain("desc");
+    }
+
+    [Theory]
+    [InlineData("asc", new[] { "first", "second", "third" })]
+    [InlineData("ASC", new[] { "first", "second", "third" })]
+    [InlineData("desc", new[] { "third", "second", "first" })]
+    public async Task Get_Urls_WithOrder_SortsByCreationDate(string order, string[] expected)
+    {
+        var client = CreateClient();
+        foreach (var alias in new[] { "first", "second", "third" })
+        {
+            await client.PostAsJsonAsync("/shorten", new { fullUrl = $"https://{alias}.com", customAlias = alias });
+        }
+
+        var body = await client.GetFromJsonAsync<PagedResult<UrlListItem>>($"/urls?order={order}");
+
+        body!.Items.Select(u => u.Alias).Should().Equal(expected);
+    }
+
     [Fact]
     public async Task Get_Urls_Pagination_WorksCorrectly()
     {

@@ -18,13 +18,18 @@ const toItem = (alias: string): UrlListItem => ({
 function fakeApi(count: number) {
   let aliases = Array.from({ length: count }, (_, i) => `url${count - i}`);
 
-  const listPage = vi.spyOn(api, 'listPage').mockImplementation(async (page, pageSize) => ({
-    items: aliases.slice((page - 1) * pageSize, page * pageSize).map(toItem),
-    page,
-    pageSize,
-    totalCount: aliases.length,
-    totalPages: Math.ceil(aliases.length / pageSize),
-  }));
+  const listPage = vi
+    .spyOn(api, 'listPage')
+    .mockImplementation(async (page, pageSize, order = 'desc') => {
+      const sorted = order === 'desc' ? aliases : [...aliases].reverse();
+      return {
+        items: sorted.slice((page - 1) * pageSize, page * pageSize).map(toItem),
+        page,
+        pageSize,
+        totalCount: aliases.length,
+        totalPages: Math.ceil(aliases.length / pageSize),
+      };
+    });
 
   const remove = vi.spyOn(api, 'delete').mockImplementation(async (alias) => {
     aliases = aliases.filter((a) => a !== alias);
@@ -128,6 +133,34 @@ describe('useUrlShortener', () => {
     expect(result.current.pageSize).toBe(5);
     expect(result.current.totalPages).toBe(5);
     expect(fake.requests()).toEqual([[1, 5]]);
+  });
+
+  it('changing the sort order requests that order and resets to page 1', async () => {
+    const fake = fakeApi(25);
+    const { result } = await renderLoaded();
+    await goToPage(result, 3);
+    fake.listPage.mockClear();
+
+    act(() => result.current.setOrder('asc'));
+
+    await waitFor(() => expect(result.current.urls[0]?.alias).toBe('url1'));
+    expect(result.current.order).toBe('asc');
+    expect(result.current.page).toBe(1);
+    expect(fake.listPage.mock.calls).toEqual([[1, 10, 'asc']]);
+  });
+
+  it('after shortening while sorted oldest first, shows the last page where the new URL is', async () => {
+    const fake = fakeApi(20); // 2 full pages; the new URL makes a third
+    const { result } = await renderLoaded();
+    act(() => result.current.setOrder('asc'));
+    await waitFor(() => expect(result.current.urls[0]?.alias).toBe('url1'));
+    fake.listPage.mockClear();
+
+    await act(() => result.current.shorten('https://new.example.com', 'brand-new'));
+
+    await waitFor(() => expect(result.current.page).toBe(3));
+    await waitFor(() => expect(result.current.urls.map((u) => u.alias)).toEqual(['brand-new']));
+    expect(fake.listPage.mock.calls).toEqual([[3, 10, 'asc']]);
   });
 
   it('treats a 404 on delete as already deleted: refreshes without an error', async () => {

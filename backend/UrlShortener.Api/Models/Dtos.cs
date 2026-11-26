@@ -26,6 +26,19 @@ public class UrlListItem
     public required DateTime CreatedAt { get; set; }
 }
 
+/// <summary>
+/// Order of the URL list by creation date. Matches the query string values "desc" (default)
+/// and "asc".
+/// </summary>
+public enum SortOrder
+{
+    /// <summary>Newest first.</summary>
+    Descending,
+
+    /// <summary>Oldest first.</summary>
+    Ascending
+}
+
 public class PagedResult<T>
 {
     public required IReadOnlyList<T> Items { get; set; }

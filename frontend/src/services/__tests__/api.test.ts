@@ -39,7 +39,7 @@ describe('api service', () => {
     );
   });
 
-  it('listPage sends GET to /urls', async () => {
+  it('listPage sends GET to /urls with paging and newest-first order by default', async () => {
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
@@ -48,7 +48,19 @@ describe('api service', () => {
 
     await api.listPage(1, 20);
 
-    expect(fetch).toHaveBeenCalledWith('/urls?page=1&pageSize=20');
+    expect(fetch).toHaveBeenCalledWith('/urls?page=1&pageSize=20&order=desc');
+  });
+
+  it('listPage passes the requested sort order', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => [],
+    } as Response);
+
+    await api.listPage(2, 10, 'asc');
+
+    expect(fetch).toHaveBeenCalledWith('/urls?page=2&pageSize=10&order=asc');
   });
 
   it('delete sends DELETE to /{alias}', async () => {

@@ -40,13 +40,27 @@ public class UrlsController : ControllerBase
     // GET /urls
     [HttpGet("urls")]
     [ProducesResponseType(typeof(PagedResult<UrlListItem>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetUrls([FromQuery] int page = 1, [FromQuery] int pageSize = 10)
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetUrls(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 10,
+        [FromQuery] string order = "desc")
     {
         if (page <= 0) return BadRequest(new { error = "Page number must be greater than 0." });
         if (pageSize <= 0 || pageSize > 100) return BadRequest(new { error = "Page size must be between 1 and 100." });
-        
+
+        // Parsed by hand rather than binding to the enum: enum binding also accepts numbers and
+        // returns a different error format from the rest of this API.
+        SortOrder? sortOrder = order.ToLowerInvariant() switch
+        {
+            "desc" => SortOrder.Descending,
+            "asc" => SortOrder.Ascending,
+            _ => null
+        };
+        if (sortOrder is null) return BadRequest(new { error = "Order must be 'asc' or 'desc'." });
+
         var baseUrl = GetBaseUrl();
-        var pagedResult = await _service.GetPageAsync(page, pageSize, baseUrl);
+        var pagedResult = await _service.GetPageAsync(page, pageSize, baseUrl, sortOrder.Value);
         return Ok(pagedResult);
     }
 

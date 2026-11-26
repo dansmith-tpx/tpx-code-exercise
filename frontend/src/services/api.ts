@@ -1,4 +1,10 @@
-import type { PagedResult, ShortenUrlRequest, ShortenUrlResponse, UrlListItem } from '../types/api';
+import type {
+  PagedResult,
+  ShortenUrlRequest,
+  ShortenUrlResponse,
+  SortOrder,
+  UrlListItem,
+} from '../types/api';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
 
@@ -38,8 +44,17 @@ export const api = {
     }).then((r) => handleResponse<ShortenUrlResponse>(r));
   },
 
-  listPage(page: number, pageSize: number): Promise<PagedResult<UrlListItem>> {
-    return fetch(`${API_BASE}/urls?page=${page}&pageSize=${pageSize}`).then((r) =>
+  listPage(
+    page: number,
+    pageSize: number,
+    order: SortOrder = 'desc',
+  ): Promise<PagedResult<UrlListItem>> {
+    const query = new URLSearchParams({
+      page: String(page),
+      pageSize: String(pageSize),
+      order,
+    });
+    return fetch(`${API_BASE}/urls?${query}`).then((r) =>
       handleResponse<PagedResult<UrlListItem>>(r),
     );
   },

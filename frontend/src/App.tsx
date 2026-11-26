@@ -18,8 +18,10 @@ export default function App() {
     totalPages,
     totalCount,
     pageSize,
+    order,
     setPage,
     setPageSize,
+    setOrder,
   } = useUrlShortener();
 
   // Only show the loading message / hide the table when there's nothing to show yet.
@@ -66,7 +68,12 @@ export default function App() {
           {initialLoading && <p className="loading">Loading shortened URLs…</p>}
           {!initialLoading && !loadFailed && (
             <div>
-              <UrlTable urls={urls} onDelete={deleteUrl} deleting={deleting} />
+              <UrlTable
+                urls={urls}
+                onDelete={deleteUrl}
+                deleting={deleting}
+                sort={{ order, onOrderChange: setOrder }}
+              />
               <Pagination
                 page={page}
                 totalPages={totalPages}
