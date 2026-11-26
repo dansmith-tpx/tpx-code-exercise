@@ -59,7 +59,7 @@ public class UrlsControllerIntegrationTests : IClassFixture<WebApplicationFactor
             fullUrl = "https://example.com/some/path"
         });
 
-        if(!response.IsSuccessStatusCode)
+        if (!response.IsSuccessStatusCode)
         {
             var errorContent = await response.Content.ReadAsStringAsync();
             throw new Exception($"Request failed with status code {response.StatusCode}: {errorContent}");
@@ -153,9 +153,58 @@ public class UrlsControllerIntegrationTests : IClassFixture<WebApplicationFactor
         var response = await client.GetAsync("/urls");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var body = await response.Content.ReadFromJsonAsync<List<UrlListItem>>();
-        body!.Should().Contain(u => u.Alias == "list-one");
-        body.Should().Contain(u => u.Alias == "list-two");
+        var body = await response.Content.ReadFromJsonAsync<PagedResult<UrlListItem>>();
+        body!.Items.Should().Contain(u => u.Alias == "list-one");
+        body.Items.Should().Contain(u => u.Alias == "list-two");
+
+        // No query string: the documented defaults apply
+        body.Page.Should().Be(1);
+        body.PageSize.Should().Be(10);
+        body.TotalCount.Should().Be(2);
+        body.TotalPages.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Get_Urls_InvalidPageParameters_Returns400()
+    {
+        var client = CreateClient();
+
+        var responseNegativePage = await client.GetAsync("/urls?page=-1&pageSize=10");
+        responseNegativePage.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var responseZeroPageSize = await client.GetAsync("/urls?page=1&pageSize=0");
+        responseZeroPageSize.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var responseTooLargePageSize = await client.GetAsync("/urls?page=1&pageSize=101");
+        responseTooLargePageSize.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Get_Urls_Pagination_WorksCorrectly()
+    {
+        var client = CreateClient();
+        for (int i = 1; i <= 25; i++)
+        {
+            await client.PostAsJsonAsync("/shorten", new { fullUrl = $"https://site{i}.com", customAlias = $"alias{i}" });
+        }
+
+        var responsePage1 = await client.GetAsync("/urls?page=1&pageSize=10");
+        var bodyPage1 = await responsePage1.Content.ReadFromJsonAsync<PagedResult<UrlListItem>>();
+
+        bodyPage1!.Items.Count().Should().Be(10);
+        bodyPage1.Page.Should().Be(1);
+        bodyPage1.PageSize.Should().Be(10);
+        bodyPage1.TotalPages.Should().Be(3);
+        bodyPage1.TotalCount.Should().Be(25);
+
+        bodyPage1.Items.First().Alias.Should().Be("alias25"); // Most recent first
+        bodyPage1.Items.Last().Alias.Should().Be("alias16");
+        bodyPage1.Items.Should().NotContain(u => u.Alias == "alias15");
+
+        var responsePage3 = await client.GetAsync("/urls?page=3&pageSize=10");
+        var bodyPage3 = await responsePage3.Content.ReadFromJsonAsync<PagedResult<UrlListItem>>();
+        bodyPage3!.Items.Count().Should().Be(5);
+        bodyPage3.Page.Should().Be(3);
     }
 
     // --- DELETE /{alias} ---

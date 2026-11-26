@@ -18,3 +18,11 @@ export interface UrlListItem {
 export interface ApiError {
   error: string;
 }
+
+export interface PagedResult<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  totalCount: number;
+}

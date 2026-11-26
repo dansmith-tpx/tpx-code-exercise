@@ -1,4 +1,4 @@
-import type { ShortenUrlRequest, ShortenUrlResponse, UrlListItem } from '../types/api';
+import type { PagedResult, ShortenUrlRequest, ShortenUrlResponse, UrlListItem } from '../types/api';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
 
@@ -38,8 +38,10 @@ export const api = {
     }).then((r) => handleResponse<ShortenUrlResponse>(r));
   },
 
-  listAll(): Promise<UrlListItem[]> {
-    return fetch(`${API_BASE}/urls`).then((r) => handleResponse<UrlListItem[]>(r));
+  listPage(page: number, pageSize: number): Promise<PagedResult<UrlListItem>> {
+    return fetch(`${API_BASE}/urls?page=${page}&pageSize=${pageSize}`).then((r) =>
+      handleResponse<PagedResult<UrlListItem>>(r),
+    );
   },
 
   delete(alias: string): Promise<void> {

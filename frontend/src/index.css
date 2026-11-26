@@ -331,6 +331,53 @@ input:disabled { opacity: 0.6; cursor: not-allowed; }
 }
 .actions-cell { text-align: right; width: 80px; }
 
+/* ── Pagination ───────────────────────────────────── */
+.pagination {
+  display: flex;
+  justify-content: center;
+  margin: 16px 0;
+  gap: 8px;
+}
+.pagination .page-button {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.15s;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+}
+.pagination .page-button:hover:not(:disabled) {
+  background: var(--border);
+}
+.pagination .page-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pagination label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-family: var(--font-sans);
+  color: var(--ink);
+}
+
+.pagination select {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  cursor: pointer;
+}
+
 /* ── Empty state ─────────────────────────────────── */
 .empty-state {
   padding: 32px 0 8px;

@@ -124,15 +124,15 @@ public class UrlShortenerServiceTests : IDisposable
         result.Should().BeNull();
     }
 
-    // --- GetAllAsync ---
+    // --- GetPageAsync ---
 
     [Fact]
-    public async Task GetAllAsync_ReturnsAllUrls()
+    public async Task GetPageAsync_ReturnsAllUrls()
     {
         await _sut.ShortenAsync(new ShortenUrlRequest { FullUrl = "https://one.com", CustomAlias = "one" }, BaseUrl);
         await _sut.ShortenAsync(new ShortenUrlRequest { FullUrl = "https://two.com", CustomAlias = "two" }, BaseUrl);
 
-        var results = (await _sut.GetAllAsync(BaseUrl)).ToList();
+        var results = (await _sut.GetPageAsync(1, 10, BaseUrl)).Items.ToList();
 
         results.Should().HaveCount(2);
         results.Should().Contain(r => r.Alias == "one");
@@ -140,21 +140,54 @@ public class UrlShortenerServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetAllAsync_EachItemHasCorrectShortUrl()
+    public async Task GetPageAsync_EachItemHasCorrectShortUrl()
     {
         await _sut.ShortenAsync(new ShortenUrlRequest { FullUrl = "https://example.com", CustomAlias = "abc" }, BaseUrl);
 
-        var results = (await _sut.GetAllAsync(BaseUrl)).ToList();
+        var results = (await _sut.GetPageAsync(1, 10, BaseUrl)).Items.ToList();
 
         results.Single().ShortUrl.Should().Be($"{BaseUrl}/abc");
     }
 
     [Fact]
-    public async Task GetAllAsync_WhenEmpty_ReturnsEmptyList()
+    public async Task GetPageAsync_WhenEmpty_ReturnsEmptyList()
     {
-        var results = await _sut.GetAllAsync(BaseUrl);
+        var results = (await _sut.GetPageAsync(1, 10, BaseUrl)).Items.ToList();
 
         results.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetPageAsync_WithSameCreatedAt_OrdersByIdDescending()
+    {
+        // Rows created in the same instant need a stable order, or paging could repeat/skip them.
+        var createdAt = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        _db.ShortenedUrls.AddRange(
+            new ShortenedUrl { Id = 1, Alias = "first", FullUrl = "https://first.com", CreatedAt = createdAt },
+            new ShortenedUrl { Id = 2, Alias = "second", FullUrl = "https://second.com", CreatedAt = createdAt },
+            new ShortenedUrl { Id = 3, Alias = "third", FullUrl = "https://third.com", CreatedAt = createdAt });
+        await _db.SaveChangesAsync();
+
+        var result = await _sut.GetPageAsync(1, 10, BaseUrl);
+
+        result.Items.Select(u => u.Alias).Should().Equal("third", "second", "first");
+    }
+
+    [Fact]
+    public async Task GetPageAsync_PageBeyondEnd_ReturnsEmptyItemsWithCorrectTotals()
+    {
+        // The frontend relies on these totals to step back when a page no longer exists.
+        for (var i = 1; i <= 25; i++)
+        {
+            await _sut.ShortenAsync(new ShortenUrlRequest { FullUrl = $"https://site{i}.com", CustomAlias = $"alias{i}" }, BaseUrl);
+        }
+
+        var result = await _sut.GetPageAsync(5, 10, BaseUrl);
+
+        result.Items.Should().BeEmpty();
+        result.Page.Should().Be(5);
+        result.TotalCount.Should().Be(25);
+        result.TotalPages.Should().Be(3);
     }
 
     // --- DeleteAsync ---

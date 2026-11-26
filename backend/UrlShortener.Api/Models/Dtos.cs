@@ -24,3 +24,12 @@ public class UrlListItem
     public required string FullUrl { get; set; }
     public required string ShortUrl { get; set; }
 }
+
+public class PagedResult<T>
+{
+    public required IReadOnlyList<T> Items { get; set; }
+    public required int Page { get; set; }
+    public required int PageSize { get; set; }
+    public required int TotalPages { get; set; }
+    public required int TotalCount { get; set; }
+}

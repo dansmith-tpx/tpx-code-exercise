@@ -2,10 +2,25 @@ import { useUrlShortener } from './hooks/useUrlShortener';
 import { ShortenForm } from './components/ShortenForm';
 import { ResultBanner } from './components/ResultBanner';
 import { UrlTable } from './components/UrlTable';
+import { Pagination } from './components/Pagination';
 
 export default function App() {
-  const { urls, loading, error, lastCreated, shorten, deleteUrl, clearLastCreated, deleting } =
-    useUrlShortener();
+  const {
+    urls,
+    loading,
+    error,
+    lastCreated,
+    shorten,
+    deleteUrl,
+    clearLastCreated,
+    deleting,
+    page,
+    totalPages,
+    totalCount,
+    pageSize,
+    setPage,
+    setPageSize,
+  } = useUrlShortener();
 
   // Only show the loading message / hide the table when there's nothing to show yet.
   // An error from a delete or shorten must not hide an already-loaded list.
@@ -45,12 +60,22 @@ export default function App() {
         <section className="card" aria-labelledby="list-heading">
           <h2 id="list-heading" className="card__title">
             All shortened URLs
-            {urls.length > 0 && <span className="badge">{urls.length}</span>}
+            {totalCount > 0 && <span className="badge">{totalCount}</span>}
           </h2>
 
           {initialLoading && <p className="loading">Loading shortened URLs…</p>}
           {!initialLoading && !loadFailed && (
-            <UrlTable urls={urls} onDelete={deleteUrl} deleting={deleting} />
+            <div>
+              <UrlTable urls={urls} onDelete={deleteUrl} deleting={deleting} />
+              <Pagination
+                page={page}
+                totalPages={totalPages}
+                totalCount={totalCount}
+                onPageChange={setPage}
+                pageSize={pageSize}
+                onPageSizeChange={setPageSize}
+              />
+            </div>
           )}
         </section>
       </main>

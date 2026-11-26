@@ -16,11 +16,14 @@ describe('api service', () => {
 
     const result = await api.shorten({ fullUrl: 'https://ex.com', customAlias: 'abc' });
 
-    expect(fetch).toHaveBeenCalledWith('/shorten', expect.objectContaining({
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fullUrl: 'https://ex.com', customAlias: 'abc' }),
-    }));
+    expect(fetch).toHaveBeenCalledWith(
+      '/shorten',
+      expect.objectContaining({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fullUrl: 'https://ex.com', customAlias: 'abc' }),
+      }),
+    );
     expect(result).toEqual(mockResponse);
   });
 
@@ -31,20 +34,21 @@ describe('api service', () => {
       json: async () => ({ error: 'Alias already taken.' }),
     } as Response);
 
-    await expect(api.shorten({ fullUrl: 'https://ex.com', customAlias: 'taken' }))
-      .rejects.toThrow('Alias already taken.');
+    await expect(api.shorten({ fullUrl: 'https://ex.com', customAlias: 'taken' })).rejects.toThrow(
+      'Alias already taken.',
+    );
   });
 
-  it('listAll sends GET to /urls', async () => {
+  it('listPage sends GET to /urls', async () => {
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
       json: async () => [],
     } as Response);
 
-    await api.listAll();
+    await api.listPage(1, 20);
 
-    expect(fetch).toHaveBeenCalledWith('/urls');
+    expect(fetch).toHaveBeenCalledWith('/urls?page=1&pageSize=20');
   });
 
   it('delete sends DELETE to /{alias}', async () => {
@@ -66,7 +70,6 @@ describe('api service', () => {
       json: async () => ({ error: "No URL found for alias 'ghost'." }),
     } as Response);
 
-    await expect(api.delete('ghost'))
-      .rejects.toThrow("No URL found for alias 'ghost'.");
+    await expect(api.delete('ghost')).rejects.toThrow("No URL found for alias 'ghost'.");
   });
 });

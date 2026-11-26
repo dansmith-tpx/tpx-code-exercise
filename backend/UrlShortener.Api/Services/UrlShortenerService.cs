@@ -53,20 +53,6 @@ public class UrlShortenerService : IUrlShortenerService
         return entry?.FullUrl;
     }
 
-    public async Task<IEnumerable<UrlListItem>> GetAllAsync(string baseUrl)
-    {
-        return await _db.ShortenedUrls
-            .AsNoTracking()
-            .OrderByDescending(u => u.CreatedAt)
-            .Select(u => new UrlListItem
-            {
-                Alias = u.Alias,
-                FullUrl = u.FullUrl,
-                ShortUrl = $"{baseUrl}/{u.Alias}"
-            })
-            .ToListAsync();
-    }
-
     public async Task<bool> DeleteAsync(string alias)
     {
         ShortenedUrl? entry = await _db.ShortenedUrls.FirstOrDefaultAsync(u => u.Alias == alias);
@@ -77,6 +63,33 @@ public class UrlShortenerService : IUrlShortenerService
         await _db.SaveChangesAsync();
         
         return true;
+    }
+
+    public async Task<PagedResult<UrlListItem>> GetPageAsync(int page, int pageSize, string baseUrl)
+    { 
+        var items =  await _db.ShortenedUrls
+            .AsNoTracking()
+            .OrderByDescending(u => u.CreatedAt)
+            .ThenByDescending(u => u.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(u => new UrlListItem
+            {
+                Alias = u.Alias,
+                FullUrl = u.FullUrl,
+                ShortUrl = $"{baseUrl}/{u.Alias}"
+            })
+            .ToListAsync();
+        
+        var totalItems = await _db.ShortenedUrls.CountAsync();
+        return new PagedResult<UrlListItem>
+        {
+            Items = items,
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalItems,
+            TotalPages = (int)Math.Ceiling(totalItems / (double)pageSize)
+        };
     }
 
     // --- Private helpers ---

@@ -39,12 +39,15 @@ public class UrlsController : ControllerBase
 
     // GET /urls
     [HttpGet("urls")]
-    [ProducesResponseType(typeof(IEnumerable<UrlListItem>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAll()
+    [ProducesResponseType(typeof(PagedResult<UrlListItem>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetUrls([FromQuery] int page = 1, [FromQuery] int pageSize = 10)
     {
+        if (page <= 0) return BadRequest(new { error = "Page number must be greater than 0." });
+        if (pageSize <= 0 || pageSize > 100) return BadRequest(new { error = "Page size must be between 1 and 100." });
+        
         var baseUrl = GetBaseUrl();
-        var urls = await _service.GetAllAsync(baseUrl);
-        return Ok(urls);
+        var pagedResult = await _service.GetPageAsync(page, pageSize, baseUrl);
+        return Ok(pagedResult);
     }
 
     // GET /{alias}  — redirect
