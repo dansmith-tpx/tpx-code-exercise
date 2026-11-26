@@ -77,10 +77,11 @@ public class UrlShortenerService : IUrlShortenerService
             {
                 Alias = u.Alias,
                 FullUrl = u.FullUrl,
-                ShortUrl = $"{baseUrl}/{u.Alias}"
+                ShortUrl = $"{baseUrl}/{u.Alias}",
+                CreatedAt = u.CreatedAt
             })
             .ToListAsync();
-        
+
         var totalItems = await _db.ShortenedUrls.CountAsync();
         return new PagedResult<UrlListItem>
         {

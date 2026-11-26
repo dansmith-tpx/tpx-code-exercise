@@ -144,6 +144,22 @@ public class UrlsControllerIntegrationTests : IClassFixture<WebApplicationFactor
     // --- GET /urls ---
 
     [Fact]
+    public async Task Get_Urls_ReturnsCreatedAtAsUtc()
+    {
+        var client = CreateClient();
+        var before = DateTime.UtcNow;
+        await client.PostAsJsonAsync("/shorten", new { fullUrl = "https://example.com", customAlias = "dated" });
+
+        var json = await client.GetStringAsync("/urls");
+
+        // Read the raw JSON: without a trailing 'Z' a browser would treat the time as local time.
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        var createdAt = doc.RootElement.GetProperty("items")[0].GetProperty("createdAt").GetString();
+        createdAt.Should().EndWith("Z");
+        DateTime.Parse(createdAt!).ToUniversalTime().Should().BeCloseTo(before, TimeSpan.FromSeconds(10));
+    }
+
+    [Fact]
     public async Task Get_Urls_ReturnsAllShortenedUrls()
     {
         var client = CreateClient();

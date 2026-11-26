@@ -329,6 +329,11 @@ input:disabled { opacity: 0.6; cursor: not-allowed; }
   color: var(--ink-muted);
   font-size: 13px;
 }
+.created-cell {
+  white-space: nowrap;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
 .actions-cell { text-align: right; width: 80px; }
 
 /* ── Pagination ───────────────────────────────────── */

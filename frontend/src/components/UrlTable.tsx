@@ -1,5 +1,8 @@
 import type { UrlListItem } from '../types/api';
 
+// Shown in the viewer's own locale and time zone, e.g. "26 Nov 2026, 20:28"
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
 interface UrlTableProps {
   urls: UrlListItem[];
   onDelete: (alias: string) => void;
@@ -15,6 +18,7 @@ export function UrlTable({ urls, onDelete, deleting }: UrlTableProps) {
             <th>Alias</th>
             <th>Short URL</th>
             <th>Full URL</th>
+            <th>Created</th>
             <th>Actions</th>
           </tr>
         </thead>
@@ -30,7 +34,7 @@ export function UrlTable({ urls, onDelete, deleting }: UrlTableProps) {
 
           {urls.length === 0 && (
             <tr>
-              <td colSpan={4} className="empty-state">
+              <td colSpan={5} className="empty-state">
                 No Shortened URLs yet.
               </td>
             </tr>
@@ -48,7 +52,7 @@ interface UrlTableRowProps {
 }
 
 function UrlTableRow({
-  url: { alias, fullUrl, shortUrl },
+  url: { alias, fullUrl, shortUrl, createdAt },
   onDelete,
   isDeleting,
 }: UrlTableRowProps) {
@@ -64,6 +68,9 @@ function UrlTableRow({
         <a className="full-url" href={fullUrl} target="_blank" rel="noopener noreferrer">
           {fullUrl}
         </a>
+      </td>
+      <td className="created-cell">
+        <time dateTime={createdAt}>{dateFormat.format(new Date(createdAt))}</time>
       </td>
       <td className="actions-cell">
         <button

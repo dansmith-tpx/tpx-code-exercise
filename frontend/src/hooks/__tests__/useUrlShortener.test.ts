@@ -8,6 +8,7 @@ const toItem = (alias: string): UrlListItem => ({
   alias,
   fullUrl: `https://${alias}.example.com`,
   shortUrl: `http://localhost:3000/${alias}`,
+  createdAt: '2026-11-26T12:00:00Z',
 });
 
 /**

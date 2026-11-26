@@ -23,6 +23,7 @@ public class UrlListItem
     public required string Alias { get; set; }
     public required string FullUrl { get; set; }
     public required string ShortUrl { get; set; }
+    public required DateTime CreatedAt { get; set; }
 }
 
 public class PagedResult<T>

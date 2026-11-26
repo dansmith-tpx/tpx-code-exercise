@@ -13,6 +13,8 @@ export interface UrlListItem {
   alias: string;
   fullUrl: string;
   shortUrl: string;
+  /** ISO 8601 UTC timestamp, e.g. "2026-11-26T20:28:03.05873Z" */
+  createdAt: string;
 }
 
 export interface ApiError {
