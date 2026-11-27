@@ -28,6 +28,7 @@ public class UrlsController : ControllerBase
         {
             var baseUrl = GetBaseUrl();
             var result = await _service.ShortenAsync(request, baseUrl);
+            _logger.LogInformation("Created short URL {Alias}", result.Alias);
 
             return Created($"/{result.Alias}", result);
         }
@@ -100,6 +101,7 @@ public class UrlsController : ControllerBase
         if (!deleted)
             return NotFound(new ErrorResponse { Error = $"No URL found for alias '{alias}'." });
 
+        _logger.LogInformation("Deleted short URL {Alias}", alias);
         return NoContent();
     }
 

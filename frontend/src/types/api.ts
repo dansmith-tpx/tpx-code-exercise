@@ -17,10 +17,6 @@ export interface UrlListItem {
   createdAt: string;
 }
 
-export interface ApiError {
-  error: string;
-}
-
 /** Order of the URL list by creation date: 'desc' is newest first, 'asc' oldest first. */
 export type SortOrder = 'asc' | 'desc';
 
