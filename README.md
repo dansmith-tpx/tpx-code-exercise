@@ -43,6 +43,18 @@ The frontend proxies API calls through Nginx in production, so there are no CORS
 
 ---
 
+## Running with Docker
+
+```bash
+docker compose up --build   # build and start, then open http://localhost
+docker compose down         # stop (data is kept in the volume)
+docker compose down -v      # stop and delete the database
+```
+
+The website is served on port 80 (http://localhost), replicating what an end user would expect from a deployed site. Nginx serves the frontend and forwards API calls to the backend, which isn't published to the host. If port 80 is already in use, change the host side of the `ports` mapping in `docker-compose.yml` (e.g. `"3000:80"`) and open that port instead.
+
+---
+
 ## API reference
 
 The API matches the provided `openapi.yaml` contract exactly.
