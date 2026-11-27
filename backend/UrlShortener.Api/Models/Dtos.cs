@@ -39,6 +39,11 @@ public enum SortOrder
     Ascending
 }
 
+public class ErrorResponse
+{
+    public required string Error { get; set; }
+}
+
 public class PagedResult<T>
 {
     public required IReadOnlyList<T> Items { get; set; }

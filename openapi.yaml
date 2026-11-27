@@ -1,0 +1,212 @@
+openapi: 3.0.1
+info:
+  title: URL Shortener API
+  version: v1
+paths:
+  /shorten:
+    post:
+      tags:
+        - Urls
+      summary: 'Shortens a URL, using the custom alias if one is given or generating one if not.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShortenUrlRequest'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/ShortenUrlRequest'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/ShortenUrlRequest'
+      responses:
+        '201':
+          description: The URL was shortened.
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ShortenUrlResponse'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShortenUrlResponse'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/ShortenUrlResponse'
+        '400':
+          description: 'The URL or alias is invalid, or the alias is already taken.'
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /urls:
+    get:
+      tags:
+        - Urls
+      summary: 'Lists shortened URLs one page at a time, sorted by creation date.'
+      parameters:
+        - name: page
+          in: query
+          description: 'Page number, starting at 1.'
+          schema:
+            type: integer
+            format: int32
+            default: 1
+        - name: pageSize
+          in: query
+          description: 'Number of URLs per page, from 1 to 100.'
+          schema:
+            type: integer
+            format: int32
+            default: 10
+        - name: order
+          in: query
+          description: '`desc` for newest first (the default) or `asc` for oldest first.'
+          schema:
+            type: string
+            default: desc
+      responses:
+        '200':
+          description: The requested page. A page past the end has no items.
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/UrlListItemPagedResult'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UrlListItemPagedResult'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/UrlListItemPagedResult'
+        '400':
+          description: '`page`, `pageSize` or `order` is invalid.'
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  '/{alias}':
+    get:
+      tags:
+        - Urls
+      summary: Redirects to the full URL for an alias.
+      parameters:
+        - name: alias
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Redirects to the full URL.
+        '404':
+          description: No URL has this alias.
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags:
+        - Urls
+      summary: Deletes a shortened URL.
+      parameters:
+        - name: alias
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: The URL was deleted.
+        '404':
+          description: No URL has this alias.
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      additionalProperties: false
+    ShortenUrlRequest:
+      required:
+        - fullUrl
+      type: object
+      properties:
+        fullUrl:
+          minLength: 1
+          type: string
+          format: uri
+        customAlias:
+          type: string
+          nullable: true
+      additionalProperties: false
+    ShortenUrlResponse:
+      type: object
+      properties:
+        shortUrl:
+          type: string
+        alias:
+          type: string
+        fullUrl:
+          type: string
+      additionalProperties: false
+    UrlListItem:
+      type: object
+      properties:
+        alias:
+          type: string
+        fullUrl:
+          type: string
+        shortUrl:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      additionalProperties: false
+    UrlListItemPagedResult:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/UrlListItem'
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int32
+      additionalProperties: false

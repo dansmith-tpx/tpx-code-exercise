@@ -11,6 +11,8 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new() { Title = "URL Shortener API", Version = "v1" });
+    c.SupportNonNullableReferenceTypes();
+    c.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "UrlShortener.Api.xml"));
 });
 
 // SQLite persistence; database file lives in /data for Docker volume mounting
