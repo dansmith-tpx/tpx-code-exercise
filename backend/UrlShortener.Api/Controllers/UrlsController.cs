@@ -23,7 +23,7 @@ public class UrlsController : ControllerBase
     [ProducesResponseType(typeof(ShortenUrlResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Shorten([FromBody] ShortenUrlRequest request)
-    {        
+    {
         try
         {
             var baseUrl = GetBaseUrl();

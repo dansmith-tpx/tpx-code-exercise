@@ -41,7 +41,7 @@ export function UrlTable({ urls, onDelete, deleting, sort }: UrlTableProps) {
           {urls.length === 0 && (
             <tr>
               <td colSpan={5} className="empty-state">
-                No Shortened URLs yet.
+                No shortened URLs yet.
               </td>
             </tr>
           )}

@@ -96,6 +96,7 @@ public class UrlShortenerServiceTests : IDisposable
     [InlineData("health")]
     [InlineData("Health")]
     [InlineData("urls")]
+    [InlineData("swagger")]
     public async Task ShortenAsync_WithReservedAlias_ThrowsAliasTakenException(string alias)
     {
         var request = new ShortenUrlRequest
@@ -129,7 +130,7 @@ public class UrlShortenerServiceTests : IDisposable
             CustomAlias = "test-alias"
         }, BaseUrl);
 
-        var result =  _sut.GetFullUrlAsync("test-alias").GetAwaiter().GetResult();
+        var result = await _sut.GetFullUrlAsync("test-alias");
 
         result.Should().Be("https://example.com");
     }

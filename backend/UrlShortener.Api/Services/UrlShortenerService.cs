@@ -61,10 +61,10 @@ public class UrlShortenerService : IUrlShortenerService
         ShortenedUrl? entry = await _db.ShortenedUrls.FirstOrDefaultAsync(u => u.Alias == alias);
         if (entry is null)
             return false;
-        
+
         _db.ShortenedUrls.Remove(entry);
         await _db.SaveChangesAsync();
-        
+
         return true;
     }
 
@@ -102,14 +102,14 @@ public class UrlShortenerService : IUrlShortenerService
     }
 
     // --- Private helpers ---
-    
+
     private const string AliasAlphabet =
         "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     private const int GeneratedAliasLength = 7;
     private const int MaxGenerationAttempts = 5;
 
     private static readonly HashSet<string> ReservedAliases =
-        new(StringComparer.OrdinalIgnoreCase) { "health", "urls" };
+        new(StringComparer.OrdinalIgnoreCase) { "health", "urls", "swagger" };
 
     private async Task<string> GenerateUniqueAlias()
     {
@@ -121,7 +121,7 @@ public class UrlShortenerService : IUrlShortenerService
                 return alias;
             }
         }
-        
+
         throw new InvalidOperationException("Could not generate a unique alias.");
     }
 

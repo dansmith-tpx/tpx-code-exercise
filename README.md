@@ -144,7 +144,7 @@ Short URLs are built from the host of the incoming request, so the examples belo
 Returns `400` if:
 - `fullUrl` is missing or not a valid URL (ASP.NET's standard validation response),
 - the alias is malformed (`{ error }`),
-- the alias is already taken, or clashes with an API route (`health` or `urls`) (`{ error }`).
+- the alias is already taken, or clashes with an API route (`health`, `urls` or `swagger`) (`{ error }`).
 
 If no alias is given, one is generated.
 
@@ -194,7 +194,7 @@ Returns `200` with `Healthy` if the API can query the database, otherwise `503` 
 
 **Persistence** — SQLite via EF Core. Zero-dependency, file-based, and entirely sufficient for this exercise. The database file path is configurable via `DatabasePath` in `appsettings.json` or an environment variable, and is volume-mounted in Docker so data survives container restarts. The schema is created on startup with `EnsureCreated`.
 
-**Alias validation** — Aliases must be 2–64 characters, containing only ASCII letters, numbers, and hyphens. This mirrors typical URL shortener conventions and avoids characters that are awkward in URLs. The frontend applies the same rule before submitting. `health` and `urls` (in any case) are rejected as "already taken", because the API answers those paths itself and the short link would never redirect.
+**Alias validation** — Aliases must be 2–64 characters, containing only ASCII letters, numbers, and hyphens. This mirrors typical URL shortener conventions and avoids characters that are awkward in URLs. The frontend applies the same rule before submitting. `health`, `urls` and `swagger` (in any case) are rejected as "already taken", because the API answers those paths itself (`swagger` in development) and the short link would never redirect.
 
 **Random alias generation** — Generated aliases are 7 characters from `[a-zA-Z0-9]`, chosen with `RandomNumberGenerator` (a cryptographically secure generator, so aliases can't be predicted). If a generated alias is already in use, another is tried, up to 5 attempts, before the request fails.
 
