@@ -20,9 +20,17 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddScoped<IUrlShortenerService, UrlShortenerService>();
 
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<AppDbContext>(customTestQuery: async (db, ct) =>
+    {
+        await db.ShortenedUrls.AnyAsync(ct);
+        // Return true due to potential of no rows existing yet but db connection being valid.
+        return true;
+    });
+
 // CORS – allow the React dev server and any configured frontend origin
 var allowedOrigins = builder.Configuration.GetSection("AllowedOrigins").Get<string[]>()
-    ?? ["http://localhost:3000", "http://localhost:5173" ,"*"];
+    ?? ["http://localhost:3000", "http://localhost:5173", "*"];
 
 builder.Services.AddCors(options =>
 {
@@ -52,6 +60,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors("FrontendPolicy");
 app.MapControllers();
+app.MapHealthChecks("/health");
 
 app.Run();
 

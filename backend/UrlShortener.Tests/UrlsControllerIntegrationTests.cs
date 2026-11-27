@@ -98,6 +98,18 @@ public class UrlsControllerIntegrationTests : IClassFixture<WebApplicationFactor
     }
 
     [Fact]
+    public async Task Post_Shorten_ReservedAlias_Returns400WithError()
+    {
+        var client = CreateClient();
+
+        var response = await client.PostAsJsonAsync("/shorten", new { fullUrl = "https://a.com", customAlias = "health" });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var body = await response.Content.ReadFromJsonAsync<Dictionary<string, string>>();
+        body!["error"].Should().Be("The alias 'health' is already taken.");
+    }
+
+    [Fact]
     public async Task Post_Shorten_MissingFullUrl_Returns400()
     {
         var client = CreateClient();
@@ -287,5 +299,35 @@ public class UrlsControllerIntegrationTests : IClassFixture<WebApplicationFactor
         var response = await client.DeleteAsync("/nobody");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    // --- GET /health ---
+
+    [Fact]
+    public async Task Get_Health_Returns200Healthy()
+    {
+        var client = CreateClient();
+
+        var response = await client.GetAsync("/health");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await response.Content.ReadAsStringAsync()).Should().Be("Healthy");
+    }
+
+    [Fact]
+    public async Task Get_Health_WhenDatabaseBroken_Returns503()
+    {
+        var client = CreateClient();
+        var connection = _factory.Services.GetRequiredService<SqliteConnection>();
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "DROP TABLE ShortenedUrls";
+            command.ExecuteNonQuery();
+        }
+
+        var response = await client.GetAsync("/health");
+
+        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        (await response.Content.ReadAsStringAsync()).Should().Be("Unhealthy");
     }
 }

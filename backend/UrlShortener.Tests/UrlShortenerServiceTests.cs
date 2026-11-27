@@ -91,6 +91,23 @@ public class UrlShortenerServiceTests : IDisposable
             .Should().ThrowAsync<ArgumentException>();
     }
 
+    [Theory]
+    [InlineData("health")]
+    [InlineData("Health")]
+    [InlineData("urls")]
+    public async Task ShortenAsync_WithReservedAlias_ThrowsAliasTakenException(string alias)
+    {
+        var request = new ShortenUrlRequest
+        {
+            FullUrl = "https://example.com",
+            CustomAlias = alias
+        };
+
+        await _sut.Invoking(s => s.ShortenAsync(request, BaseUrl))
+            .Should().ThrowAsync<AliasTakenException>()
+            .WithMessage($"The alias '{alias}' is already taken.");
+    }
+
     [Fact]
     public async Task ShortenAsync_GeneratesUniqueAliasEachTime()
     {

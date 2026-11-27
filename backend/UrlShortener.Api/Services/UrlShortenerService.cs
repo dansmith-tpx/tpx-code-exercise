@@ -23,6 +23,9 @@ public class UrlShortenerService : IUrlShortenerService
         if (!IsValidAlias(alias))
             throw new InvalidAliasException("Alias may only contain letters, numbers, and hyphens (2–64 characters).");
 
+        if (ReservedAliases.Contains(alias))
+            throw new AliasTakenException(alias);
+
         var exists = await _db.ShortenedUrls.AnyAsync(u => u.Alias == alias);
         if (exists)
             throw new AliasTakenException(alias);
@@ -104,6 +107,9 @@ public class UrlShortenerService : IUrlShortenerService
         "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     private const int GeneratedAliasLength = 7;
     private const int MaxGenerationAttempts = 5;
+
+    private static readonly HashSet<string> ReservedAliases =
+        new(StringComparer.OrdinalIgnoreCase) { "health", "urls" };
 
     private async Task<string> GenerateUniqueAlias()
     {
