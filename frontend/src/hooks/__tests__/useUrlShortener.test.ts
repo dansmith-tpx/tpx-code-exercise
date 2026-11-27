@@ -205,6 +205,26 @@ describe('useUrlShortener', () => {
     expect(fake.listPage.mock.calls).toEqual([[3, 10, 'asc']]);
   });
 
+  it('reports whether shortening succeeded, so the form knows whether to clear', async () => {
+    const fake = fakeApi(3);
+    const { result } = await renderLoaded();
+
+    let succeeded!: boolean;
+    await act(async () => {
+      succeeded = await result.current.shorten('https://new.example.com', 'brand-new');
+    });
+    expect(succeeded).toBe(true);
+
+    fake.shorten.mockRejectedValueOnce(
+      new HttpError("The alias 'brand-new' is already taken.", 400),
+    );
+    await act(async () => {
+      succeeded = await result.current.shorten('https://other.example.com', 'brand-new');
+    });
+    expect(succeeded).toBe(false);
+    expect(result.current.error).toBe("The alias 'brand-new' is already taken.");
+  });
+
   it('treats a 404 on delete as already deleted: refreshes without an error', async () => {
     const fake = fakeApi(3);
     const { result } = await renderLoaded();

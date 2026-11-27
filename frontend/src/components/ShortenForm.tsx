@@ -18,7 +18,7 @@ function validate(fullUrl: string, customAlias: string): string | null {
 }
 
 interface ShortenFormProps {
-  onSubmit: (fullUrl: string, customAlias?: string) => Promise<void>;
+  onSubmit: (fullUrl: string, customAlias?: string) => Promise<boolean>;
   disabled?: boolean;
 }
 
@@ -43,9 +43,11 @@ export function ShortenForm({ onSubmit, disabled }: ShortenFormProps) {
     setValidationError(null);
     setSubmitting(true);
     try {
-      await onSubmit(url, alias || undefined);
-      setFullUrl('');
-      setCustomAlias('');
+      const succeeded = await onSubmit(url, alias || undefined);
+      if (succeeded) {
+        setFullUrl('');
+        setCustomAlias('');
+      }
     } finally {
       setSubmitting(false);
     }

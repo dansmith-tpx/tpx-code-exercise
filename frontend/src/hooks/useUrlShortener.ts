@@ -9,7 +9,7 @@ interface UseUrlShortenerReturn {
   listStatus: ListStatus;
   error: string | null;
   lastCreated: ShortenUrlResponse | null;
-  shorten: (fullUrl: string, customAlias?: string) => Promise<void>;
+  shorten: (fullUrl: string, customAlias?: string) => Promise<boolean>;
   deleteUrl: (alias: string) => Promise<void>;
   reload: () => Promise<void>;
   clearLastCreated: () => void;
@@ -62,7 +62,7 @@ export function useUrlShortener(): UseUrlShortenerReturn {
   }, [fetchPage]);
 
   const shorten = useCallback(
-    async (fullUrl: string, customAlias?: string) => {
+    async (fullUrl: string, customAlias?: string): Promise<boolean> => {
       setError(null);
       setLastCreated(null);
       try {
@@ -82,8 +82,10 @@ export function useUrlShortener(): UseUrlShortenerReturn {
         } else {
           await fetchPage();
         }
+        return true;
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Failed to shorten URL.');
+        return false;
       }
     },
     [fetchPage, page, order, totalCount, pageSize],
