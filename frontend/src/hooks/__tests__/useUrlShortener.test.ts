@@ -56,14 +56,56 @@ async function renderLoaded() {
 
 /** Moves to a page and waits until its rows are showing. */
 async function goToPage(result: { current: ReturnType<typeof useUrlShortener> }, page: number) {
+  const before = result.current.urls;
   act(() => result.current.setPage(page));
   await waitFor(() => expect(result.current.page).toBe(page));
-  await waitFor(() => expect(result.current.loading).toBe(false));
+  await waitFor(() => expect(result.current.urls).not.toBe(before));
 }
 
 describe('useUrlShortener', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('is loading until the first page arrives, then ready', async () => {
+    fakeApi(3);
+    const { result } = renderHook(() => useUrlShortener());
+
+    expect(result.current.listStatus).toBe('loading');
+    await waitFor(() => expect(result.current.listStatus).toBe('ready'));
+    expect(result.current.urls).toHaveLength(3);
+  });
+
+  it('reports an error when the first load fails, and reload recovers', async () => {
+    const fake = fakeApi(3);
+    fake.listPage.mockRejectedValueOnce(new Error('Network down'));
+    const { result } = renderHook(() => useUrlShortener());
+
+    await waitFor(() => expect(result.current.listStatus).toBe('error'));
+    expect(result.current.error).toBe('Network down');
+
+    await act(() => result.current.reload());
+
+    expect(result.current.listStatus).toBe('ready');
+    expect(result.current.error).toBeNull();
+    expect(result.current.urls).toHaveLength(3);
+  });
+
+  it('keeps the loaded rows when a later fetch fails, and clears the error once one succeeds', async () => {
+    const fake = fakeApi(25);
+    const { result } = await renderLoaded();
+    fake.listPage.mockRejectedValueOnce(new HttpError('Server error', 500));
+
+    act(() => result.current.setPage(2));
+
+    await waitFor(() => expect(result.current.error).toBe('Server error'));
+    expect(result.current.listStatus).toBe('ready');
+    expect(result.current.urls[0]?.alias).toBe('url25');
+
+    await goToPage(result, 3);
+
+    expect(result.current.error).toBeNull();
+    expect(result.current.urls[0]?.alias).toBe('url5');
   });
 
   it('loads the first page with totals', async () => {
@@ -183,6 +225,7 @@ describe('useUrlShortener', () => {
     await act(() => result.current.deleteUrl('url3'));
 
     expect(result.current.error).toBe('Server error');
+    expect(result.current.listStatus).toBe('ready');
     expect(result.current.urls.map((u) => u.alias)).toContain('url3');
     expect(result.current.deleting.has('url3')).toBe(false);
   });

@@ -2,13 +2,16 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { api, HttpError } from '../services/api';
 import type { ShortenUrlResponse, SortOrder, UrlListItem } from '../types/api';
 
+export type ListStatus = 'loading' | 'error' | 'ready';
+
 interface UseUrlShortenerReturn {
   urls: UrlListItem[];
-  loading: boolean;
+  listStatus: ListStatus;
   error: string | null;
   lastCreated: ShortenUrlResponse | null;
   shorten: (fullUrl: string, customAlias?: string) => Promise<void>;
   deleteUrl: (alias: string) => Promise<void>;
+  reload: () => Promise<void>;
   clearLastCreated: () => void;
   deleting: ReadonlySet<string>;
   page: number;
@@ -23,7 +26,7 @@ interface UseUrlShortenerReturn {
 
 export function useUrlShortener(): UseUrlShortenerReturn {
   const [urls, setUrls] = useState<UrlListItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [listStatus, setListStatus] = useState<ListStatus>('loading');
   const [error, setError] = useState<string | null>(null);
   const [lastCreated, setLastCreated] = useState<ShortenUrlResponse | null>(null);
   const [deleting, setDeleting] = useState<Set<string>>(new Set());
@@ -35,8 +38,6 @@ export function useUrlShortener(): UseUrlShortenerReturn {
   const [order, setOrderState] = useState<SortOrder>('desc');
 
   const fetchPage = useCallback(async () => {
-    setLoading(true);
-    setError(null);
     try {
       const data = await api.listPage(page, pageSize, order);
       // The page no longer exists (e.g. its last row was deleted): move to the last page that
@@ -48,10 +49,11 @@ export function useUrlShortener(): UseUrlShortenerReturn {
       setUrls(data.items);
       setTotalPages(data.totalPages);
       setTotalCount(data.totalCount);
+      setListStatus('ready');
+      setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load URLs.');
-    } finally {
-      setLoading(false);
+      setListStatus((status) => (status === 'ready' ? 'ready' : 'error'));
     }
   }, [page, pageSize, order]);
 
@@ -114,6 +116,12 @@ export function useUrlShortener(): UseUrlShortenerReturn {
     [fetchPage],
   );
 
+  const reload = useCallback(async () => {
+    setListStatus('loading');
+    setError(null);
+    await fetchPage();
+  }, [fetchPage]);
+
   const clearLastCreated = useCallback(() => setLastCreated(null), []);
 
   // A new page size changes which rows each page holds, so start again from page 1.
@@ -130,11 +138,12 @@ export function useUrlShortener(): UseUrlShortenerReturn {
 
   return {
     urls,
-    loading,
+    listStatus,
     error,
     lastCreated,
     shorten,
     deleteUrl,
+    reload,
     clearLastCreated,
     deleting,
     page,

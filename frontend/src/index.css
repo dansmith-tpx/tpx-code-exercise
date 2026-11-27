@@ -417,6 +417,14 @@ input:disabled { opacity: 0.6; cursor: not-allowed; }
   font-size: 14px;
 }
 
+.load-error {
+  padding: 24px 0 8px;
+  text-align: center;
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+.load-error p { margin: 0 0 12px; }
+
 /* ── Footer ──────────────────────────────────────── */
 .app-footer {
   max-width: 760px;

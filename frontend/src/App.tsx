@@ -7,11 +7,12 @@ import { Pagination } from './components/Pagination';
 export default function App() {
   const {
     urls,
-    loading,
+    listStatus,
     error,
     lastCreated,
     shorten,
     deleteUrl,
+    reload,
     clearLastCreated,
     deleting,
     page,
@@ -23,11 +24,6 @@ export default function App() {
     setPageSize,
     setOrder,
   } = useUrlShortener();
-
-  // Only show the loading message / hide the table when there's nothing to show yet.
-  // An error from a delete or shorten must not hide an already-loaded list.
-  const initialLoading = loading && urls.length === 0;
-  const loadFailed = !!error && urls.length === 0;
 
   return (
     <div className="app">
@@ -65,8 +61,16 @@ export default function App() {
             {totalCount > 0 && <span className="badge">{totalCount}</span>}
           </h2>
 
-          {initialLoading && <p className="loading">Loading shortened URLs…</p>}
-          {!initialLoading && !loadFailed && (
+          {listStatus === 'loading' && <p className="loading">Loading shortened URLs…</p>}
+          {listStatus === 'error' && (
+            <div className="load-error">
+              <p>Couldn't load your shortened URLs.</p>
+              <button type="button" className="btn-secondary" onClick={reload}>
+                Try again
+              </button>
+            </div>
+          )}
+          {listStatus === 'ready' && (
             <div>
               <UrlTable
                 urls={urls}
