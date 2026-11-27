@@ -32,7 +32,7 @@ builder.Services.AddHealthChecks()
 
 // CORS – allow the React dev server and any configured frontend origin
 var allowedOrigins = builder.Configuration.GetSection("AllowedOrigins").Get<string[]>()
-    ?? ["http://localhost:3000", "http://localhost:5173", "*"];
+    ?? ["http://localhost:3000"];
 
 builder.Services.AddCors(options =>
 {
